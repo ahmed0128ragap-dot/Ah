@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ElectroniaMarketing — متجر إلكتروني</title>
+<style>
+:root{
+  --bg:#fbfaf8; --card:#ffffff; --accent:#1f6feb; --accent-2:#2bb673;
+  --muted:#6b6b6b; --danger:#d9534f; --radius:12px;
+  --shadow: 0 8px 28px rgba(20,20,30,0.06);
+  font-family:"Tajawal","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--muted)}
+header{background:linear-gradient(90deg,#0d47a1 0%,#1976d2 100%);color:white;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;position:relative}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;border-radius:10px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:14px}
+.site-title{font-size:18px;font-weight:700}
+nav{display:flex;gap:10px;align-items:center}
+.nav-icons{position:absolute;left:18px;top:14px;display:flex;gap:12px}
+.nav-icons span{font-size:24px;cursor:pointer;}
+.btn{background:white;color:#0b3b80;padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+.container{max-width:1100px;margin:18px auto;padding:0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:30px}
+@media(max-width:768px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:769px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border-radius:12px;padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;position:relative;cursor:pointer}
+.card img{width:100%;border-radius:10px;object-fit:cover;height:180px}
+.price{font-weight:800;color:#0b3b80}
+.old-price{text-decoration:line-through;color:#a0a0a0;margin-right:8px;font-size:13px}
+.badge{position:absolute;left:12px;top:12px;background:#ffcf44;color:#5b3b00;padding:6px 8px;border-radius:8px;font-weight:700;font-size:13px}
+.admin-page{background:#fff;border-radius:12px;padding:12px;box-shadow:var(--shadow);margin-bottom:30px;text-align:center}
+.search{padding:8px 12px;border-radius:8px;border:1px solid #ccc;width:250px;margin-bottom:16px}
+.preview-img{width:150px;border-radius:10px;margin:10px auto;display:none}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th, td{border:1px solid #ddd;padding:8px;text-align:center}
+th{background:#f2f2f2}
+.order-form{display:flex;flex-direction:column;gap:12px;margin-top:12px;text-align:right;max-width:400px;margin:auto}
+.order-form label{font-weight:700}
+.order-form input, .order-form textarea{padding:8px;border-radius:8px;border:1px solid #ccc;width:100%}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">EM</div>
+    <div>
+      <div class="site-title">ElectroniaMarketing</div>
+      <div class="small">متجر إلكتروني</div>
+    </div>
+  </div>
+  <nav>
+    <input type="text" class="search" id="searchInput" placeholder="بتدور علي ايه ">
+  </nav>
+  <div class="nav-icons">
+    <span id="wishlistIcon">❤️</span>
+    <span id="cartIcon">🛒</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <section id="productsSection">
+    <div class="grid" id="productsGrid"></div>
+  </section>
+
+  <section id="productDetailPage" style="display:none;" class="admin-page">
+    <button class="btn" id="backBtn">⬅ العودة</button>
+    <div id="detailContent" style="text-align:center;margin-top:20px"></div>
+  </section>
+
+  <section id="orderPage" style="display:none;" class="admin-page">
+    <h3>تأكيد الطلب</h3>
+    <form class="order-form" id="orderForm">
+      <label>الاسم</label>
+      <input type="text" id="orderName" required>
+      <label>رقم الهاتف</label>
+      <input type="text" id="orderPhone" required>
+      <label>العنوان بالكامل</label>
+      <textarea id="orderAddress" rows="3" required></textarea>
+      <button type="submit" class="btn">إرسال الطلب</button>
+    </form>
+  </section>
+
+  <section id="adminArea" style="display:none;" class="admin-page">
+    <h3>لوحة الطلبات</h3>
+    <table id="ordersTable">
+      <thead><tr><th>#</th><th>الاسم</th><th>الهاتف</th><th>العنوان</th><th>المنتج</th><th>الكمية</th><th>التاريخ</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="addProductPage" style="display:none;" class="admin-page">
+    <h3>إضافة منتج جديد</h3>
+    <label>اسم المنتج</label>
+    <input type="text" id="newProdName">
+    <label>وصف المنتج</label>
+    <input type="text" id="newProdDesc">
+    <label>السعر بعد الخصم</label>
+    <input type="number" id="newProdPrice">
+    <label>السعر قبل الخصم</label>
+    <input type="number" id="newProdOldPrice">
+    <label>الكمية المتاحة</label>
+    <input type="number" id="newProdQty" min="1" value="1">
+    <br><br>
+    <label>صور المنتج</label>
+    <input type="file" id="newProdImg" accept="image/*" multiple>
+    <img id="previewImg" class="preview-img">
+    <br>
+    <button class="btn" id="saveNewProduct">إضافة المنتج</button>
+  </section>
+
+  <section id="editPage" style="display:none;" class="admin-page">
+    <h3>تعديل أو حذف منتج</h3>
+    <input class="search" id="editSearch" placeholder="ابحث باسم المنتج">
+    <div id="editList"></div>
+  </section>
+
+</main>
+  
+
+<script>
+  
+   
+const LS_KEYS={PRODUCTS:"em_products_v1",ORDERS:"em_orders_v1",WISHLIST:"em_wishlist_v1"};
+
+let PRODUCTS=JSON.parse(localStorage.getItem(LS_KEYS.PRODUCTS)||"[]");
+let WISHLIST=JSON.parse(localStorage.getItem(LS_KEYS.WISHLIST)||"[]");
+let SELECTED_PRODUCT=null;
+
+function saveProducts(){localStorage.setItem(LS_KEYS.PRODUCTS,JSON.stringify(PRODUCTS));}
+function saveWishlist(){localStorage.setItem(LS_KEYS.WISHLIST,JSON.stringify(WISHLIST));}
+function currency(n){return Number(n).toLocaleString("ar-EG")+" ج.م";}
+
+const productsGrid=document.getElementById("productsGrid");
+
+function renderProducts(list=PRODUCTS){
+  productsGrid.innerHTML="";
+  if(list.length===0){productsGrid.innerHTML="<p>لا يوجد منتجات.</p>";return;}
+
+  list.forEach(p=>{
+    const card=document.createElement("div");
+    card.className="card";
+    const firstImg = p.images && p.images.length>0 ? p.images[0] : p.img;
+    card.innerHTML=`
+      <img src="${firstImg}">
+      <div style="font-weight:800">${p.name}</div>
+      <div>
+        ${p.oldPrice?`<span class="old-price">${currency(p.oldPrice)}</span>`:""}
+        <span class="price">${currency(p.price)}</span>
+      </div>
+      ${p.quantity!==undefined ? `<div style="color:#2b2b2b;font-weight:500">الكمية المتاحة: ${p.quantity}</div>` : ""}
+    `;
+    productsGrid.appendChild(card);
+    card.onclick=()=>openDetailPage(p);
+  });
+}
+
+function openDetailPage(p){
+  SELECTED_PRODUCT=p;
+  document.getElementById("productsSection").style.display="none";
+  const detailPage=document.getElementById("productDetailPage");
+  const content=document.getElementById("detailContent");
+
+  const imgs = p.images || [p.img];
+
+  content.innerHTML=`
+    <div style="max-width:330px;margin:auto">
+      <div id="sliderBox" style="position:relative">
+        <img id="mainSliderImg" src="${imgs[0]}" style="width:100%;border-radius:12px">
+        <button id="prevBtn" style="position:absolute;top:50%;left:0;transform:translateY(-50%);background:#0005;color:white;border:0;padding:6px 10px;border-radius:8px;cursor:pointer">◀</button>
+        <button id="nextBtn" style="position:absolute;top:50%;right:0;transform:translateY(-50%);background:#0005;color:white;border:0;padding:6px 10px;border-radius:8px;cursor:pointer">▶</button>
+      </div>
+
+      <div style="display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:6px">
+        ${imgs.map(src=>`<img src="${src}" style="width:70px;height:70px;border-radius:8px;object-fit:cover;cursor:pointer">`).join("")}
+      </div>
+    </div>
+
+    <h2>${p.name}</h2>
+    <div>
+      ${p.oldPrice?`<span class="old-price">${currency(p.oldPrice)}</span>`:""}
+      <span class="price">${currency(p.price)}</span>
+    </div>
+
+    <div style="color:#2b2b2b;font-weight:500; margin-top:6px">الكمية المتاحة: ${p.quantity||0}</div>
+
+    <p style="margin-top:12px">${p.desc||""}</p>
+
+    <button class="btn" id="orderNowBtn">🛒 طلب الآن</button>
+    <button class="btn" id="addWishlistBtn">💛 إضافة للمفضلة</button>
+    <button class="btn" id="addCartBtn">🛍️ إضافة للعجلة</button>
+  `;
+
+  detailPage.style.display="block";
+
+  let idx=0;
+  const mainImg=document.getElementById("mainSliderImg");
+
+  document.getElementById("nextBtn").onclick=()=>{
+    idx=(idx+1)%imgs.length;
+    mainImg.src=imgs[idx];
+  };
+
+  document.getElementById("prevBtn").onclick=()=>{
+    idx=(idx-1+imgs.length)%imgs.length;
+    mainImg.src=imgs[idx];
+  };
+
+  document.querySelectorAll("#sliderBox + div img").forEach((thumb,i)=>{
+    thumb.onclick=()=>{ idx=i; mainImg.src=imgs[i]; };
+  });
+
+  document.getElementById("orderNowBtn").onclick=()=>{
+    document.getElementById("productDetailPage").style.display="none";
+    document.getElementById("orderPage").style.display="block";
+  };
+
+  document.getElementById("addWishlistBtn").onclick=()=>{
+    if(!WISHLIST.find(x=>x.id===p.id)){ WISHLIST.push(p); saveWishlist(); alert("تمت الإضافة للمفضلة"); }
+  };
+
+  document.getElementById("addCartBtn").onclick=()=>{
+    if(!WISHLIST.find(x=>x.id===p.id)){ WISHLIST.push(p); saveWishlist(); alert("تمت الإضافة للعجلة"); }
+  };
+}
+
+document.getElementById("backBtn").onclick=()=>{
+  document.getElementById("productDetailPage").style.display="none";
+  document.getElementById("productsSection").style.display="grid";
+};
+
+document.getElementById("wishlistIcon").onclick=()=>{
+  const list=WISHLIST;
+  if(list.length===0){ alert("لا يوجد منتجات في المفضلة"); return; }
+  renderProducts(list);
+};
+document.getElementById("cartIcon").onclick=()=>{
+  const list=WISHLIST;
+  if(list.length===0){ alert("لا يوجد منتجات في العجلة"); return; }
+  renderProducts(list);
+};
+
+const orderForm=document.getElementById("orderForm");
+orderForm.onsubmit=function(e){
+  e.preventDefault();
+  const name=document.getElementById("orderName").value.trim();
+  const phone=document.getElementById("orderPhone").value.trim();
+  const address=document.getElementById("orderAddress").value.trim();
+
+  if(!name || !phone || !address){ alert("الرجاء إدخال البيانات كاملة"); return; }
+  if(!/^\d{11}$/.test(phone) || !phone.startsWith("01")){
+    alert("الرقم غير صالح! يجب أن يكون 11 رقم ويبدأ بـ01.");
+    return;
+  }
+
+  if(SELECTED_PRODUCT.quantity <= 0){
+    alert("عذرًا، هذا المنتج غير متوفر حاليًا.");
+    return;
+  }
+
+  const orders=JSON.parse(localStorage.getItem(LS_KEYS.ORDERS)||"[]");
+  orders.push({
+    id:Date.now(), name, phone, address, product:SELECTED_PRODUCT.name, qty:1, date:new Date().toLocaleString("ar-EG")
+  });
+  localStorage.setItem(LS_KEYS.ORDERS,JSON.stringify(orders));
+
+  SELECTED_PRODUCT.quantity -= 1;
+  saveProducts();
+
+  alert("تم تسجيل الطلب بنجاح!");
+  orderForm.reset();
+  document.getElementById("orderPage").style.display="none";
+  document.getElementById("productsSection").style.display="grid";
+  renderProducts();
+};
+
+const searchInput=document.getElementById("searchInput");
+searchInput.addEventListener("input",()=>{
+  const val=searchInput.value.trim();
+  document.getElementById("adminArea").style.display="none";
+  document.getElementById("addProductPage").style.display="none";
+  document.getElementById("editPage").style.display="none";
+
+  if(val==="Ahmed**##$$1"){document.getElementById("adminArea").style.display="block"; renderOrders(); return;}
+  if(val==="Ahmed**##$$2"){document.getElementById("addProductPage").style.display="block"; return;}
+  if(val==="Ahmed**##$$3"){document.getElementById("editPage").style.display="block"; renderEditList(PRODUCTS); return;}
+
+  const filtered=PRODUCTS.filter(p=>p.name.toLowerCase().includes(val.toLowerCase()));
+  renderProducts(filtered);
+});
+
+function renderOrders(){
+  const orders=JSON.parse(localStorage.getItem(LS_KEYS.ORDERS)||"[]");
+  const tbody=document.querySelector("#ordersTable tbody");
+  tbody.innerHTML="";
+  orders.forEach((o,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${i+1}</td><td>${o.name}</td><td>${o.phone}</td><td>${o.address}</td><td>${o.product}</td><td>${o.qty}</td><td>${o.date}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+const newProdImg=document.getElementById("newProdImg");
+const previewImg=document.getElementById("previewImg");
+let selectedImages=[];
+
+newProdImg.onchange=function(){
+  selectedImages=[];
+  previewImg.style.display="none";
+
+  [...this.files].forEach((file,i)=>{
+    const reader=new FileReader();
+    reader.onload=function(){
+      selectedImages.push(reader.result);
+      if(i===0){
+        previewImg.src=reader.result;
+        previewImg.style.display="block";
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
+document.getElementById("saveNewProduct").onclick=function(){
+  const name=document.getElementById("newProdName").value.trim();
+  const desc=document.getElementById("newProdDesc").value.trim();
+  const price=Number(document.getElementById("newProdPrice").value);
+  const oldPrice=Number(document.getElementById("newProdOldPrice").value);
+  const qty=Number(document.getElementById("newProdQty").value)||1;
+
+  if(!name || isNaN(price)){ alert("الرجاء إدخال اسم وسعر صحيح"); return; }
+
+  PRODUCTS.push({
+    id:Date.now(),
+    name,
+    desc,
+    price,
+    oldPrice,
+    quantity: qty,
+    images:selectedImages
+  });
+
+  saveProducts();
+  renderProducts();
+
+  alert("تم إضافة المنتج");
+
+  document.getElementById("newProdName").value="";
+  document.getElementById("newProdDesc").value="";
+  document.getElementById("newProdPrice").value="";
+  document.getElementById("newProdOldPrice").value="";
+  document.getElementById("newProdQty").value=1;
+  previewImg.style.display="none";
+  selectedImages=[];
+};
+
+const editSearch=document.getElementById("editSearch");
+function renderEditList(list){
+  const box=document.getElementById("editList");
+  box.innerHTML="";
+
+  list.forEach(p=>{
+    const row=document.createElement("div");
+    row.style="padding:10px;border-bottom:1px solid #eee;text-align:right";
+
+    const nameSpan=document.createElement("b");nameSpan.textContent=p.name;
+
+    const priceSpan=document.createElement("span");
+    priceSpan.textContent=` — ${currency(p.price)}`;
+
+    const qtySpan=document.createElement("span");
+    qtySpan.textContent=` — الكمية: ${p.quantity||0}`;
+    qtySpan.style.marginLeft="6px";
+
+    const editBtn=document.createElement("button");
+    editBtn.textContent="تعديل";
+    editBtn.style.marginRight="6px";
+    editBtn.addEventListener("click",()=>editProd(p.id));
+
+    const deleteBtn=document.createElement("button");
+    deleteBtn.textContent="حذف";
+    deleteBtn.addEventListener("click",()=>deleteProd(p.id));
+
+    row.appendChild(nameSpan);
+    row.appendChild(priceSpan);
+    row.appendChild(qtySpan);
+    row.appendChild(document.createElement("br"));
+    row.appendChild(editBtn);
+    row.appendChild(deleteBtn);
+
+    box.appendChild(row);
+  });
+}
+
+editSearch.oninput=function(){
+  const v=this.value.toLowerCase();
+  renderEditList(PRODUCTS.filter(p=>p.name.toLowerCase().includes(v)));
+};
+
+function deleteProd(id){
+  if(confirm("هل تريد حذف المنتج؟")){
+    PRODUCTS=PRODUCTS.filter(p=>p.id!==id);
+    saveProducts();
+    renderEditList(PRODUCTS);
+    renderProducts();
+  }
+}
+
+function editProd(id){
+  const p=PRODUCTS.find(x=>x.id===id);
+
+  const name=prompt("اسم المنتج",p.name);
+  const desc=prompt("الوصف",p.desc);
+  const price=prompt("السعر",p.price);
+  const oldPrice=prompt("السعر قبل الخصم",p.oldPrice);
+  const quantity=prompt("الكمية المتاحة",p.quantity);
+
+  if(name && !isNaN(price) && !isNaN(quantity)){
+    p.name=name;
+    p.desc=desc;
+    p.price=Number(price);
+    p.oldPrice=Number(oldPrice)||0;
+    p.quantity=Number(quantity);
+
+    saveProducts();
+    renderEditList(PRODUCTS);
+    renderProducts();
+  }
+  else { alert("البيانات غير صحيحة!"); }
+}
+
+renderProducts();
+</script>
+
+</body>
+</html>
